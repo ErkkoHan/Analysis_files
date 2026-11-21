@@ -4,21 +4,26 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 
 # --------------------------------------------------------------------------- #
-# Pest Management Science artwork settings
-#   Initial submission: JPEG (EPS and PDF are not accepted)
-#   Revision: TIF or JPEG, one file per figure
-#   Resolution: >= 800 dpi for graphs and line drawings at final size
+# International Journal of Pest Management (Taylor & Francis) artwork settings
+#   File formats: TIFF or JPEG, one file per figure (not embedded in the text)
+#   Resolution at final size: 1200 dpi line art, 600 dpi greyscale, 300 dpi colour
+#   Colour: free online; figures are printed in greyscale, so each figure must
+#   remain legible without colour (see the *_gray.png proofs)
+# Figures are exported at 1200 dpi, the strictest of the three requirements.
+# Set the environment variable FIG_DPI (e.g. 600) to override.
 # --------------------------------------------------------------------------- #
 MM = 1.0 / 25.4
 FULL_MM = 170.0
 HALF_MM = 82.0
 MAX_H_MM = 240.0
 PNG_DPI = 600
-SUBMIT_DPI = 800
+LINE_ART_DPI, GRAY_DPI, COLOR_DPI = 1200, 600, 300
+SUBMIT_DPI = int(os.environ.get("FIG_DPI") or LINE_ART_DPI)
 TIFF_DPI = SUBMIT_DPI          # kept for backward compatibility
 JPEG_QUALITY = 95
 PANEL_LETTERS = "ABCDEFGH"
-DEFAULT_FORMATS = tuple(f.strip() for f in os.environ.get("FIG_FORMATS", "png,jpg,tif").split(",")
+DEFAULT_FORMATS = tuple(f.strip() for f in
+                        os.environ.get("FIG_FORMATS", "png,gray,tif,jpg").split(",")
                         if f.strip())
 COLOR_MODE = os.environ.get("FIG_COLOR", "rgb").strip().lower()
 CMYK_ICC_CANDIDATES = [
@@ -101,6 +106,12 @@ def add_row_labels(fig, pairs, fontsize=9.0, gap_mm=1.6):
 # --------------------------------------------------------------------------- #
 # Export
 # --------------------------------------------------------------------------- #
+def _pil():
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None      # 170 x 240 mm at 1200 dpi exceeds Pillow's default
+    return Image
+
+
 def _has_transparency(fig):
     for art in fig.findobj():
         a = getattr(art, "get_alpha", lambda: None)()
@@ -122,7 +133,7 @@ def _to_cmyk(img):
 
 
 def _flatten_rgb(im):
-    from PIL import Image
+    Image = _pil()
     im.load()
     if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
         im = im.convert("RGBA")
@@ -133,7 +144,7 @@ def _flatten_rgb(im):
 
 
 def _finalize_raster(path, dpi):
-    from PIL import Image
+    Image = _pil()
     with Image.open(path) as im:
         flat = _flatten_rgb(im)
     icc = None
@@ -148,13 +159,24 @@ def _finalize_raster(path, dpi):
     flat.save(path, **kw)
 
 
-def png_to_submission(src, target_mm=FULL_MM, formats=("jpg", "tif")):
-    """Convert an externally exported PNG (e.g. Fig. 1) to JPEG and TIFF.
+def gray_proof(src, dst=None):
+    """Write a greyscale proof (*_gray.png) to check legibility in black-and-white print."""
+    Image = _pil()
+    dst = dst or os.path.splitext(src)[0] + "_gray.png"
+    with Image.open(src) as im:
+        dpi = im.info.get("dpi", (PNG_DPI, PNG_DPI))
+        _flatten_rgb(im).convert("L").save(dst, dpi=tuple(int(round(d)) for d in dpi))
+    return dst
+
+
+def png_to_submission(src, target_mm=FULL_MM, formats=("tif", "jpg")):
+    """Convert an externally exported PNG (e.g. Figure 1) to TIFF and JPEG.
 
     The dpi written to the file header is derived from the pixel width and the
-    final printed width, so the image is not resampled.
+    final printed width, so the image is not resampled. A greyscale proof is
+    written alongside.
     """
-    from PIL import Image
+    Image = _pil()
     stem = os.path.splitext(src)[0]
     with Image.open(src) as im:
         base = _flatten_rgb(im)
@@ -168,9 +190,13 @@ def png_to_submission(src, target_mm=FULL_MM, formats=("jpg", "tif")):
             base.save(dst, compression="tiff_lzw")
         _finalize_raster(dst, dpi)
         written.append(dst)
-    if dpi < SUBMIT_DPI:
-        print(f"Warning: {os.path.basename(src)} is {dpi} dpi at {target_mm:.0f} mm "
-              f"(< {SUBMIT_DPI} dpi).")
+    gray_proof(src, f"{stem}_gray.png")
+    if dpi < COLOR_DPI:
+        print(f"Warning: {os.path.basename(src)} is {dpi} dpi at {target_mm:.0f} mm, below the "
+              f"{COLOR_DPI} dpi minimum for colour figures. Re-export at a higher resolution.")
+    elif dpi < LINE_ART_DPI * 0.99:
+        print(f"Note: {os.path.basename(src)} is {dpi} dpi at {target_mm:.0f} mm "
+              f"({LINE_ART_DPI} dpi is recommended for line art).")
     return written
 
 
@@ -188,6 +214,10 @@ def save_journal(stem, slug, outdir, fig=None, formats=None, tight=True):
     for ext in formats:
         if ext == "png":
             fig.savefig(os.path.join(outdir, f"{stem}_{slug}.png"), dpi=PNG_DPI, bbox_inches=None)
+        elif ext == "gray":
+            path = os.path.join(outdir, f"{stem}_gray.png")
+            fig.savefig(path, dpi=PNG_DPI, bbox_inches=None)
+            gray_proof(path, path)
         elif ext in ("jpg", "jpeg"):
             path = os.path.join(outdir, f"{stem}.jpg")
             fig.savefig(path, dpi=SUBMIT_DPI, bbox_inches=None,
