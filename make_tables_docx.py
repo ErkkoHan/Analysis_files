@@ -12,12 +12,12 @@ NAIVE_KEY = "Naive persistence"
 NAIVE_LABEL = "Naïve persistence"
 MODEL_DISPLAY = {"Random Forest": "Random forest"}
 MINUS = "−"
-DAGGER, DDAGGER, SECT = "\u2020", "\u2021", "\u00a7"   # PMS table footnote symbols
+DAGGER, DDAGGER = "a", "b"   # JEE: lettered table footnotes
 
-# Main text: Table 1 (prediction error), Table 2 (early warning).
-# Supporting Information: Table S5 (sample characteristics), Table S6 (GLMM).
-LABEL_REG, LABEL_CLS = "Table 1", "Table 2"
-LABEL_CHAR, LABEL_GLMM = "Table S5", "Table S6"
+# Main text (Journal of Economic Entomology): Table 1 (sample characteristics),
+# Table 2 (GLMM), Table 3 (prediction error), Table 4 (early warning).
+LABEL_CHAR, LABEL_GLMM = "Table 1", "Table 2"
+LABEL_REG, LABEL_CLS = "Table 3", "Table 4"
 
 
 def body(cells, indent=True, bold=False):
@@ -29,7 +29,7 @@ def section(title, ncol):
 
 
 # --------------------------------------------------------------------------- #
-# Table S5: training vs test set characteristics
+# Table 1: training vs test set characteristics
 # --------------------------------------------------------------------------- #
 def table1_sample_characteristics(doc):
     df, tiers = build_features()
@@ -109,12 +109,11 @@ def table1_sample_characteristics(doc):
                {"t": f"Test set\n(<i>n</i> = {len(test):,})"},
                {"t": "SMD"}]]
     notes = [
-        "Values are <i>n</i> (%) for categorical variables, mean ± SD for continuous "
-        "variables.",
+        "Values are <i>n</i> (%) for categorical variables and mean ± SD for continuous "
+        "variables. RH, relative humidity; SD, standard deviation; SMD, absolute "
+        "standardized mean difference.",
         f"<sup>{DAGGER}</sup> Median [interquartile range].",
-        f"<sup>{DDAGGER}</sup> Number (%) with ≥ 1 recorded deficiency.",
-        "RH, relative humidity; SD, standard deviation; SMD, absolute standardized mean "
-        "difference.",
+        f"<sup>{DDAGGER}</sup> Number (%) of periods with ≥ 1 recorded deficiency.",
     ]
     add_table(doc, label=LABEL_CHAR,
               caption=f"Characteristics of the training and held-out test sets "
@@ -125,7 +124,7 @@ def table1_sample_characteristics(doc):
 
 
 # --------------------------------------------------------------------------- #
-# Table S6: GLMM drivers of next-period activity
+# Table 2: GLMM drivers of next-period activity
 # --------------------------------------------------------------------------- #
 SEASON_LABELS = {"Spring": "Spring", "Summer": "Summer", "Autumn": "Autumn"}
 REGION_LABELS = {"Taichung": "Taichung", "NewTaipei": "New Taipei", "Nantou": "Nantou",
@@ -220,15 +219,15 @@ def table2_drivers(doc):
          {"t": f"Capture rate<sup>{DAGGER}</sup>", "span": 3, "rule": True},
          {"t": f"Positive rate<sup>{DDAGGER}</sup>", "span": 3, "rule": True}],
         [{"t": ""},
-         {"t": "<i>β</i>"}, {"t": "exp(<i>β</i>) (95% CI)"}, {"t": "<i>p</i>"},
-         {"t": "<i>β</i>"}, {"t": "exp(<i>β</i>) (95% CI)"}, {"t": "<i>p</i>"}],
+         {"t": "<i>β</i>"}, {"t": "exp(<i>β</i>) (95% CI)"}, {"t": "<i>P</i>"},
+         {"t": "<i>β</i>"}, {"t": "exp(<i>β</i>) (95% CI)"}, {"t": "<i>P</i>"}],
     ]
     notes = [
-        "Bold values and * indicate <i>p</i> < 0.05 (unadjusted).",
+        "Bold values and * indicate <i>P</i> < 0.05 (unadjusted). CI, confidence interval; "
+        "ICC, intraclass correlation coefficient; ref, reference category; RH, relative "
+        "humidity; SD, standard deviation.",
         f"<sup>{DAGGER}</sup> Tweedie, log link; exp(<i>β</i>), ratio of means.",
         f"<sup>{DDAGGER}</sup> Binomial, logit link; exp(<i>β</i>), odds ratio.",
-        "CI, confidence interval; ref, reference category; RH, relative humidity; "
-        "SD, standard deviation.",
     ]
     add_table(doc, label=LABEL_GLMM,
               caption=f"Factors associated with next-period cockroach activity in generalized "
@@ -240,7 +239,7 @@ def table2_drivers(doc):
 
 
 # --------------------------------------------------------------------------- #
-# Table 1: regression performance
+# Table 3: regression performance
 # --------------------------------------------------------------------------- #
 def table3_regression(doc):
     perf = load("perf_extended.csv")
@@ -290,21 +289,20 @@ def table3_regression(doc):
     n_test = int(((pr.target == "y_density") & (pr.model == NAIVE_KEY)).sum())
     notes = [
         "Bold values indicate the best performance among fitted models (naïve persistence "
-        "excluded).",
+        "excluded). GLM, generalized linear model; MAE, mean absolute error; RMSE, root "
+        "mean squared error.",
         f"<sup>{DAGGER}</sup> Mean of (predicted − observed); best, closest to 0.",
-        "GLM, generalized linear model; MAE, mean absolute error; RMSE, root mean squared "
-        "error.",
     ]
     add_table(doc, label=LABEL_REG,
               caption=f"Predictive performance of Baseline and Enhanced feature sets for "
                       f"next-period cockroach activity in the held-out test set "
                       f"(<i>N</i> = {n_test:,})",
               header=header, rows=rows, widths=[2.8, 1.9] + [1.5] * 8,
-              notes=notes, landscape=False, new_page=False, caption_bold=True)
+              notes=notes, landscape=False, new_page=True, caption_bold=True)
 
 
 # --------------------------------------------------------------------------- #
-# Table 2: early-warning classification
+# Table 4: early-warning classification
 # --------------------------------------------------------------------------- #
 CLS_TASKS = [
     ("C. Established next", "Established vs not Established, next period"),
@@ -366,8 +364,7 @@ def table4_classification(doc):
                {"t": "Specificity"}, {"t": "F1"}]]
     notes = [
         "Bold values indicate the best AUC, AUPRC and F1 among fitted models (naïve "
-        "persistence excluded).",
-        "AUC, area under the receiver operating characteristic curve; AUPRC, area under the "
+        "persistence excluded). AUC, area under the receiver operating characteristic curve; AUPRC, area under the "
         "precision–recall curve; CI, confidence interval; GLM, generalized linear model.",
     ]
     doc.add_paragraph().paragraph_format.space_before = Pt(14)
@@ -381,18 +378,13 @@ def table4_classification(doc):
 
 def main():
     doc = new_document()
-    table3_regression(doc)          # Table 1
-    table4_classification(doc)      # Table 2
-    out = os.path.join(OUT, "Tables_1-2.docx")
+    table1_sample_characteristics(doc)   # Table 1
+    table2_drivers(doc)                  # Table 2
+    table3_regression(doc)               # Table 3
+    table4_classification(doc)           # Table 4
+    out = os.path.join(OUT, "Tables_1-4.docx")
     doc.save(out)
-    print(f"Main-text tables saved to {out}")
-
-    doc = new_document()
-    table1_sample_characteristics(doc)   # Table S5
-    table2_drivers(doc)                  # Table S6
-    out = os.path.join(OUT, "Tables_S5-S6.docx")
-    doc.save(out)
-    print(f"Supporting Information tables saved to {out}")
+    print(f"Tables saved to {out}")
 
 
 if __name__ == "__main__":

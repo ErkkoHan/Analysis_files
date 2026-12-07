@@ -172,9 +172,9 @@ def add_table(doc, *, label, caption, header, rows, widths,
 
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(5)
-    # Pest Management Science: "Table 1 Title", no full stops
-    _runs(p, label.rstrip("."), bold=True, size=TITLE_PT)
-    _runs(p, " " + caption.rstrip().rstrip("."), bold=caption_bold, size=TITLE_PT)
+    # Journal of Economic Entomology: "Table 1. Title."
+    _runs(p, label.rstrip(".") + ".", bold=True, size=TITLE_PT)
+    _runs(p, " " + caption.rstrip().rstrip(".") + ".", bold=caption_bold, size=TITLE_PT)
 
     ncol = len(widths)
     tbl = doc.add_table(rows=0, cols=ncol)

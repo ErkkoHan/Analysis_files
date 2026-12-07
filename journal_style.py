@@ -4,13 +4,14 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 
 # --------------------------------------------------------------------------- #
-# International Journal of Pest Management (Taylor & Francis) artwork settings
-#   File formats: TIFF or JPEG, one file per figure (not embedded in the text)
-#   Resolution at final size: 1200 dpi line art, 600 dpi greyscale, 300 dpi colour
-#   Colour: free online; figures are printed in greyscale, so each figure must
-#   remain legible without colour (see the *_gray.png proofs)
-# Figures are exported at 1200 dpi, the strictest of the three requirements.
-# Set the environment variable FIG_DPI (e.g. 600) to override.
+# Journal of Economic Entomology (Oxford University Press) artwork settings
+#   File format: TIFF, one file per figure (not embedded in the text); all panels
+#   of a multipanel figure in a single file, each labelled A, B, C ... upper left
+#   Size: two-column width 170 mm, one-column width 82 mm, maximum height 240 mm
+#   Resolution at final size: at least 300 dpi, 1200 dpi for line graphs
+#   Colour model: CMYK (an ICC profile is embedded when one is available)
+# Figures are exported at 1200 dpi. Set the environment variables FIG_DPI
+# (e.g. 600), FIG_COLOR (rgb) or FIG_FORMATS (e.g. png,tif,jpg,gray) to override.
 # --------------------------------------------------------------------------- #
 MM = 1.0 / 25.4
 FULL_MM = 170.0
@@ -23,9 +24,9 @@ TIFF_DPI = SUBMIT_DPI          # kept for backward compatibility
 JPEG_QUALITY = 95
 PANEL_LETTERS = "ABCDEFGH"
 DEFAULT_FORMATS = tuple(f.strip() for f in
-                        os.environ.get("FIG_FORMATS", "png,gray,tif,jpg").split(",")
+                        os.environ.get("FIG_FORMATS", "png,tif").split(",")
                         if f.strip())
-COLOR_MODE = os.environ.get("FIG_COLOR", "rgb").strip().lower()
+COLOR_MODE = os.environ.get("FIG_COLOR", "cmyk").strip().lower()
 CMYK_ICC_CANDIDATES = [
     os.environ.get("FIG_CMYK_ICC", ""),
     os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
@@ -169,12 +170,11 @@ def gray_proof(src, dst=None):
     return dst
 
 
-def png_to_submission(src, target_mm=FULL_MM, formats=("tif", "jpg")):
-    """Convert an externally exported PNG (e.g. Figure 1) to TIFF and JPEG.
+def png_to_submission(src, target_mm=FULL_MM, formats=("tif",)):
+    """Convert an externally exported PNG (e.g. Figure 1) to a CMYK TIFF.
 
     The dpi written to the file header is derived from the pixel width and the
-    final printed width, so the image is not resampled. A greyscale proof is
-    written alongside.
+    final printed width, so the image is not resampled.
     """
     Image = _pil()
     stem = os.path.splitext(src)[0]
@@ -190,13 +190,12 @@ def png_to_submission(src, target_mm=FULL_MM, formats=("tif", "jpg")):
             base.save(dst, compression="tiff_lzw")
         _finalize_raster(dst, dpi)
         written.append(dst)
-    gray_proof(src, f"{stem}_gray.png")
     if dpi < COLOR_DPI:
         print(f"Warning: {os.path.basename(src)} is {dpi} dpi at {target_mm:.0f} mm, below the "
-              f"{COLOR_DPI} dpi minimum for colour figures. Re-export at a higher resolution.")
+              f"{COLOR_DPI} dpi minimum. Re-export at a higher resolution.")
     elif dpi < LINE_ART_DPI * 0.99:
         print(f"Note: {os.path.basename(src)} is {dpi} dpi at {target_mm:.0f} mm "
-              f"({LINE_ART_DPI} dpi is recommended for line art).")
+              f"({LINE_ART_DPI} dpi is recommended for line graphs).")
     return written
 
 

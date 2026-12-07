@@ -9,7 +9,10 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, "dataset")
 RAW_CSV = os.path.join(DATA_DIR, "full_data.csv")
-ESM_XLSX = os.path.join(DATA_DIR, "ESM.xlsx")
+ESM_XLSX = next((os.path.join(DATA_DIR, f)
+                 for f in ("Supplementary_material.xlsx", "ESM.xlsx")
+                 if os.path.exists(os.path.join(DATA_DIR, f))),
+                os.path.join(DATA_DIR, "Supplementary_material.xlsx"))
 DATA = RAW_CSV if os.path.exists(RAW_CSV) else ESM_XLSX
 CSV_ENCODINGS = ("utf-8-sig", "utf-8", "big5hkscs", "cp950")
 
@@ -68,7 +71,7 @@ def read_data(path=None):
     if not os.path.exists(src):
         raise FileNotFoundError(
             f"Data file not found: {src}\n"
-            "Save the Supporting Information workbook as dataset/ESM.xlsx.")
+            "Save the supplementary material workbook as dataset/Supplementary_material.xlsx.")
     df = _read_esm(src) if src.lower().endswith(".xlsx") else _read_csv(src)
     if not _REPORTED:
         _REPORTED.append(src)
